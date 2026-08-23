@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0066b2">
+  <meta name="description" content="ZAMZAM Incoming Material Tracker - Offline SOP Compliance">
+  <title>ZAMZAM — Material Tracker</title>
+  <style>
+    :root {
+      --primary: #0066b2;
+      --primary-dark: #004c85;
+      --secondary: #00a8e8;
+      --success: #28a745;
+      --warning: #f5a623;
+      --danger: #dc3545;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    
+    html { font-size: 16px; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ========== LAYOUT ========== */
+    .app { display: flex; min-height: 100vh; min-height: 100dvh; }
+    
+    .sidebar {
+      width: 260px;
+      background: var(--primary);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      height: 100dvh;
+      left: 0; top: 0;
+      z-index: 1000;
+      transition: transform .3s ease;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.15);
+    }
+    
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    
+    .sidebar-header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    
+    .sidebar-header p {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    
+    .nav { list-style: none; padding: 8px 0; flex: 1; overflow-y: auto; }
+    
+    .nav li {
+      padding: 14px 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+      transition: background .2s;
+      border-left: 3px solid transparent;
+      min-height: 52px;
+    }
+    
+    .nav li:hover, .nav li.active {
+      background: rgba(255,255,255,0.12);
+      border-left-color: var(--secondary);
+    }
+    
+    .nav-icon { width: 24px; text-align: center; font-size: 1.1rem; }
+
+    .main {
+      flex: 1;
+      margin-left: 260px;
+      padding: 24px 28px;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    /* ========== MOBILE HEADER ========== */
+    .mobile-header {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 56px;
+      background: var(--primary);
+      color: white;
+      align-items: center;
+      padding: 0 16px;
+      z-index: 900;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    
+    .mobile-header h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      flex: 1;
+      text-align: center;
+      padding: 0 40px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .menu-btn, .scan-btn-top {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      cursor: pointer;
+      -webkit-tap-highlight-color: rgba(255,255,255,0.1);
+    }
+    
+    .scan-btn-top { font-size: 1.1rem; }
+
+    /* ========== OVERLAY ========== */
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 999;
+      backdrop-filter: blur(2px);
+    }
+    
+    .sidebar-overlay.active { display: block; }
+
+    /* ========== CARDS ========== */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    
+    .card-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    
+    .card-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    
+    .card-sub {
+      font-size: 0.78rem;
+      margin-top: 6px;
+      font-weight: 500;
+    }
+    
+    .expired { color: var(--danger); }
+    .warning { color: var(--warning); }
+    .ok { color: var(--success); }
+
+    /* ========== TOOLBAR ========== */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    
+    .btn {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all .15s;
+      min-height: 44px;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    
+    .btn:active { transform: scale(0.97); }
+    
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: var(--warning); color: #333; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-secondary { 
+      background: var(--card); 
+      color: var(--text); 
+      border: 1px solid var(--border); 
+    }
+    .btn-sm { padding: 8px 14px; font-size: 0.85rem; min-height: 38px; }
+    .btn-block { width: 100%; }
+
+    input, select, textarea {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: var(--card);
+      width: 100%;
+      min-height: 48px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 3px rgba(0,168,232,0.12);
+    }
+    
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+
+    /* ========== TABLE ========== */
+    .table-wrap {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    table {
+      width: 100%;
+      min-width: 900px;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    
+    th {
+      background: #f8fafc;
+      text-align: left;
+      padding: 14px 16px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    
+    th:hover { color: var(--primary); }
+    
+    td {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    
+    tr:hover td { background: #f8fafc; }
+    
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-accepted { background: #d1fae5; color: #065f46; }
+    .badge-rejected { background: #fee2e2; color: #991b1b; }
+    .badge-quarantine { background: #e0e7ff; color: #3730a3; }
+    .badge-expired { background: var(--danger); color: white; }
+    .badge-expiring { background: var(--warning); color: #333; }
+
+    .actions { display: flex; gap: 6px; }
+    
+    .actions button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-height: 36px;
+      touch-action: manipulation;
+    }
+    
+    .btn-edit { background: #e0f2fe; color: #0369a1; }
+    .btn-del { background: #fee2e2; color: #991b1b; }
+
+    /* ========== MOBILE CARDS (alternative to table) ========== */
+    .mobile-cards {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .m-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    
+    .m-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    
+    .m-card-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    
+    .m-card-batch {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    
+    .m-card-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    
+    .m-card-field {
+      font-size: 0.8rem;
+    }
+    
+    .m-card-field label {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    
+    .m-card-field span {
+      font-weight: 500;
+    }
+    
+    .m-card-footer {
+      display: flex;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    
+    .m-card-footer .btn {
+      flex: 1;
+      font-size: 0.85rem;
+      padding: 10px;
+    }
+
+    /* ========== MODAL ========== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 2000;
+      padding: 0;
+      backdrop-filter: blur(3px);
+    }
+    
+    .modal-overlay.active { display: flex; }
+    
+    .modal {
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      max-height: 92dvh;
+      overflow-y: auto;
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
+      animation: slideUp .25s ease;
+    }
+    
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    
+    .modal-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      z-index: 10;
+    }
+    
+    .modal-header h2 { font-size: 1.15rem; }
+    
+    .modal-close {
+      background: var(--bg);
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal-body { padding: 20px 24px 28px; }
+    
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    
+    .form-group.full { grid-column: 1 / -1; }
+    
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    
+    .scan-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* ========== SCANNER ========== */
+    .scanner-box {
+      width: 100%;
+      height: 240px;
+      background: #000;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .scanner-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    .scanner-placeholder {
+      text-align: center;
+      padding: 24px;
+    }
+
+    /* ========== TOAST ========== */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    
+    .toast {
+      background: var(--card);
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+      border-left: 4px solid var(--primary);
+      animation: toastIn .3s ease;
+      font-size: 0.95rem;
+      font-weight: 500;
+      pointer-events: auto;
+      word-break: break-word;
+    }
+    
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    
+    @keyframes toastIn {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* ========== EMPTY STATE ========== */
+    .empty {
+      text-align: center;
+      padding: 50px 24px;
+      color: var(--text-muted);
+    }
+    
+    .empty h3 { margin-bottom: 8px; color: var(--text); font-size: 1.1rem; }
+    .empty p { font-size: 0.9rem; }
+
+    /* ========== DASHBOARD CHARTS ========== */
+    .chart-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    
+    .chart-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    
+    .chart-card h3 {
+      font-size: 0.82rem;
+      margin-bottom: 16px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    
+    .bar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    
+    .bar-label { 
+      width: 80px; 
+      font-size: 0.8rem; 
+      font-weight: 600; 
+      flex-shrink: 0;
+    }
+    
+    .bar-track {
+      flex: 1;
+      height: 24px;
+      background: var(--bg);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 6px;
+      transition: width .5s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      color: white;
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-width: 30px;
+    }
+
+    /* ========== FLOATING ACTION BUTTON ========== */
+    .fab {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      font-size: 1.8rem;
+      box-shadow: 0 4px 16px rgba(0,102,178,0.4);
+      z-index: 800;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    
+    .fab:active { transform: scale(0.92); }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 768px) {
+      html { font-size: 15px; }
+      
+      .sidebar { 
+        transform: translateX(-100%); 
+        width: 280px;
+      }
+      
+      .sidebar.open { transform: translateX(0); }
+      
+      .main { 
+        margin-left: 0; 
+        padding: 72px 14px 100px; 
+      }
+      
+      .mobile-header { display: flex; }
+      
+      .cards {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      
+      .card { padding: 14px 12px; }
+      .card-value { font-size: 1.4rem; }
+      .card-sub { font-size: 0.72rem; }
+      
+      .toolbar {
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      
+      .toolbar .btn { 
+        padding: 10px 14px; 
+        font-size: 0.85rem; 
+        flex: 1;
+      }
+      
+      .toolbar input, .toolbar select {
+        min-height: 44px;
+        font-size: 0.9rem;
+      }
+      
+      .table-wrap { display: none; }
+      .mobile-cards { display: flex; }
+      
+      .form-grid { grid-template-columns: 1fr; }
+      
+      .fab { display: flex; }
+      
+      .chart-row { grid-template-columns: 1fr; }
+      
+      .modal { border-radius: 20px 20px 0 0; }
+    }
+
+    @media (max-width: 380px) {
+      .cards { grid-template-columns: 1fr 1fr; }
+      .card-value { font-size: 1.2rem; }
+    }
+
+    /* ========== PRINT ========== */
+    @media print {
+      .sidebar, .mobile-header, .toolbar, .actions, .fab, .m-card-footer { 
+        display: none !important; 
+      }
+      .main { margin-left: 0; padding: 0; }
+      .table-wrap { 
+        display: block !important; 
+        box-shadow: none; 
+        border: 1px solid #ccc; 
+        overflow: visible;
+      }
+      table { min-width: 100%; }
+      .mobile-cards { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <h1>💧 ZAMZAM Tracker</h1>
+    <button class="scan-btn-top" onclick="document.getElementById('scannerModal').classList.add('active')" title="Scan">📷</button>
+  </div>
+
+  <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h1>💧 ZAMZAM</h1>
+        <p>Incoming Material Tracker<br><small>SOP Compliant • Offline Ready</small></p>
+      </div>
+      <ul class="nav">
+        <li class="active" onclick="setView('dashboard'); toggleSidebar()">
+          <span class="nav-icon">📊</span> Dashboard
+        </li>
+        <li onclick="setView('materials'); toggleSidebar()">
+          <span class="nav-icon">📦</span> Materials
+        </li>
+        <li onclick="openModal(); toggleSidebar()">
+          <span class="nav-icon">➕</span> Add Material
+        </li>
+        <li onclick="exportCSV(); toggleSidebar()">
+          <span class="nav-icon">📥</span> Export CSV
+        </li>
+        <li onclick="window.print(); toggleSidebar()">
+          <span class="nav-icon">🖨️</span> Print Report
+        </li>
+      </ul>
+      <div style="padding: 16px 20px; font-size: 0.75rem; opacity: 0.6; border-top: 1px solid rgba(255,255,255,0.1);">
+        Data stored locally.<br>Back up regularly via Export.
+      </div>
+    </aside>
+
+    <main class="main" id="main"></main>
+  </div>
+
+  <button class="fab" onclick="openModal()">+</button>
+
+  <!-- Add/Edit Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Material</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="materialForm" onsubmit="saveMaterial(event)">
+          <input type="hidden" id="editId">
+          
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Item Type *</label>
+              <select id="itemType" required>
+                <option value="">Select type...</option>
+                <option value="PET">PET (Bottles/Preforms)</option>
+                <option value="LABELS">LABELS</option>
+                <option value="STICKERS">STICKERS</option>
+                <option value="CAPS">CAPS</option>
+                <option value="PH PLUS">PH PLUS</option>
+                <option value="MEMBRANES">MEMBRANES</option>
+                <option value="CHLORINE">CHLORINE</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label>Batch No (B.No) *</label>
+              <input type="text" id="batchNo" required placeholder="Scan or type batch number">
+              <div class="scan-hint">💡 USB scanner: focus field & scan</div>
+            </div>
+
+            <div class="form-group">
+              <label>Manufacturing Date *</label>
+              <input type="date" id="mfgDate" required>
+            </div>
+
+            <div class="form-group">
+              <label>Expiry Date *</label>
+              <input type="date" id="expDate" required>
+            </div>
+
+            <div class="form-group">
+              <label>Delivery Date *</label>
+              <input type="date" id="delDate" required>
+            </div>
+
+            <div class="form-group">
+              <label>Quantity *</label>
+              <div style="display:flex;gap:8px;">
+                <input type="number" id="qty" required placeholder="0" style="flex:1;">
+                <select id="unit" style="width:100px;">
+                  <option value="pcs">pcs</option>
+                  <option value="kg">kg</option>
+                  <option value="liters">liters</option>
+                  <option value="rolls">rolls</option>
+                  <option value="boxes">boxes</option>
+                  <option value="bags">bags</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Supplier</label>
+              <input type="text" id="supplier" placeholder="Supplier name">
+            </div>
+
+            <div class="form-group">
+              <label>Status</label>
+              <select id="status">
+                <option value="Pending">Pending</option>
+                <option value="Accepted">Accepted</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Quarantine">Quarantine</option>
+              </select>
+            </div>
+
+            <div class="form-group full">
+              <label>Notes / QA Remarks</label>
+              <textarea id="notes" rows="3" placeholder="Visual inspection, COA reference, etc."></textarea>
+            </div>
+          </div>
+
+          <div style="margin-top: 24px; display: flex; gap: 10px;">
+            <button type="button" class="btn btn-secondary btn-block" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-block">Save Material</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scanner Modal -->
+  <div class="modal-overlay" id="scannerModal">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2>Scan Barcode</h2>
+        <button class="modal-close" onclick="closeScanner()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="scanner-box" id="scannerBox">
+          <div class="scanner-placeholder">
+            <p style="margin-bottom:12px;">Camera access required</p>
+            <button class="btn btn-primary" onclick="startCamera()">Start Camera</button>
+          </div>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-muted);text-align:center;">
+          Align barcode within frame
+        </p>
+        <div style="margin-top:16px;">
+          <label style="font-size:0.8rem;font-weight:700;">Or enter manually:</label>
+          <input type="text" id="manualBarcode" placeholder="Type batch number..." style="margin-top:6px;">
+        </div>
+        <div style="margin-top: 18px; display: flex; gap: 10px;">
+          <button class="btn btn-secondary btn-block" onclick="closeScanner()">Cancel</button>
+          <button class="btn btn-primary btn-block" onclick="useManualBarcode()">Use Code</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toasts"></div>
+
+  <script>
+    // ==================== STATE ====================
+    const DB_KEY = 'zamzam_materials_v1';
+    let materials = [];
+    let currentView = 'dashboard';
+    let sortCol = 'createdAt';
+    let sortAsc = false;
+    let filterType = '';
+    let filterStatus = '';
+    let searchQuery = '';
+    let videoStream = null;
+
+    const ITEM_TYPES = ['PET','LABELS','STICKERS','CAPS','PH PLUS','MEMBRANES','CHLORINE','OTHER'];
+
+    // ==================== INIT ====================
+    function init() {
+      loadData();
+      if (materials.length === 0) seedSampleData();
+      render();
+      
+      // USB barcode scanner
+      let scanBuffer = '';
+      let scanTimer = null;
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+        if (e.key === 'Enter' && scanBuffer.length > 3) {
+          searchQuery = scanBuffer;
+          setView('materials');
+          render();
+          showToast(`Scanned: ${scanBuffer}`, 'success');
+          scanBuffer = '';
+        } else if (e.key.length === 1) {
+          scanBuffer += e.key;
+          clearTimeout(scanTimer);
+          scanTimer = setTimeout(() => scanBuffer = '', 100);
+        }
+      });
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) materials = JSON.parse(raw);
+      } catch(e) { console.error('Load error', e); }
+    }
+
+    function saveData() {
+      localStorage.setItem(DB_KEY, JSON.stringify(materials));
+    }
+
+    function seedSampleData() {
+      const today = new Date();
+      const addDays = (d) => {
+        const x = new Date(today);
+        x.setDate(x.getDate() + d);
+        return x.toISOString().split('T')[0];
+      };
+      materials = [
+        { id: genId(), itemType: 'PET', batchNo: 'PET-2026-0841', mfgDate: addDays(-60), expDate: addDays(300), delDate: addDays(-2), qty: 5000, unit: 'pcs', supplier: 'Alpha Plastics Ltd', status: 'Accepted', notes: 'Visual OK. COA attached.', createdAt: Date.now() - 200000, updatedAt: Date.now() - 200000 },
+        { id: genId(), itemType: 'CAPS', batchNo: 'CAP-26-B112', mfgDate: addDays(-30), expDate: addDays(365), delDate: addDays(-2), qty: 5000, unit: 'pcs', supplier: 'Alpha Plastics Ltd', status: 'Accepted', notes: 'No defects.', createdAt: Date.now() - 190000, updatedAt: Date.now() - 190000 },
+        { id: genId(), itemType: 'LABELS', batchNo: 'LBL-8842-X', mfgDate: addDays(-15), expDate: addDays(180), delDate: addDays(-1), qty: 120, unit: 'rolls', supplier: 'PrintPack TZ', status: 'Pending', notes: 'Awaiting QA sign-off.', createdAt: Date.now() - 100000, updatedAt: Date.now() - 100000 },
+        { id: genId(), itemType: 'CHLORINE', batchNo: 'CHL-2208-A', mfgDate: addDays(-90), expDate: addDays(-5), delDate: addDays(-10), qty: 50, unit: 'kg', supplier: 'ChemSupplies', status: 'Rejected', notes: 'EXPIRED on receipt. Rejected per SOP.', createdAt: Date.now() - 500000, updatedAt: Date.now() - 500000 },
+        { id: genId(), itemType: 'MEMBRANES', batchNo: 'RO-MEM-441', mfgDate: addDays(-120), expDate: addDays(20), delDate: addDays(-1), qty: 4, unit: 'pcs', supplier: 'Dow Water Solutions', status: 'Quarantine', notes: 'Expiring soon. Use in next maintenance cycle.', createdAt: Date.now() - 80000, updatedAt: Date.now() - 80000 },
+        { id: genId(), itemType: 'PH PLUS', batchNo: 'PHP-9921', mfgDate: addDays(-45), expDate: addDays(270), delDate: addDays(-5), qty: 25, unit: 'kg', supplier: 'ChemSupplies', status: 'Accepted', notes: 'pH test passed.', createdAt: Date.now() - 400000, updatedAt: Date.now() - 400000 },
+      ];
+      saveData();
+    }
+
+    function genId() {
+      return 'zm_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5);
+    }
+
+    // ==================== VIEWS ====================
+    function setView(view) {
+      currentView = view;
+      document.querySelectorAll('.nav li').forEach(li => li.classList.remove('active'));
+      const idx = view === 'dashboard' ? 0 : 1;
+      document.querySelectorAll('.nav li')[idx]?.classList.add('active');
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function render() {
+      const main = document.getElementById('main');
+      if (currentView === 'dashboard') main.innerHTML = renderDashboard();
+      else main.innerHTML = renderMaterials();
+    }
+
+    function renderDashboard() {
+      const now = new Date();
+      const total = materials.length;
+      const expired = materials.filter(m => new Date(m.expDate) < now).length;
+      const expiringSoon = materials.filter(m => {
+        const d = new Date(m.expDate);
+        const diff = (d - now) / (1000*60*60*24);
+        return diff >= 0 && diff <= 30;
+      }).length;
+      const accepted = materials.filter(m => m.status === 'Accepted').length;
+
+      const typeCounts = {};
+      ITEM_TYPES.forEach(t => typeCounts[t] = materials.filter(m => m.itemType === t).length);
+
+      let typeBars = '';
+      const maxCount = Math.max(...Object.values(typeCounts), 1);
+      ITEM_TYPES.forEach(type => {
+        const count = typeCounts[type] || 0;
+        const pct = (count / maxCount * 100).toFixed(0);
+        typeBars += `
+          <div class="bar-item">
+            <div class="bar-label">${type}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%">${count}</div>
+            </div>
+          </div>`;
+      });
+
+      const recent = [...materials].sort((a,b) => b.createdAt - a.createdAt).slice(0, 5);
+
+      return `
+        <h2 style="margin-bottom:18px;font-size:1.3rem;">Dashboard</h2>
+        <div class="cards">
+          <div class="card">
+            <div class="card-label">Total</div>
+            <div class="card-value">${total}</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Expired</div>
+            <div class="card-value expired">${expired}</div>
+            <div class="card-sub expired">Action needed</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Expiring ≤30d</div>
+            <div class="card-value warning">${expiringSoon}</div>
+            <div class="card-sub warning">Plan usage</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Accepted</div>
+            <div class="card-value ok">${accepted}</div>
+            <div class="card-sub ok">Ready for use</div>
+          </div>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <h3>By Category</h3>
+            ${typeBars}
+          </div>
+          <div class="chart-card">
+            <h3>Recently Added</h3>
+            ${recent.length === 0 ? '<p style="color:var(--text-muted);font-size:0.9rem;">No records yet.</p>' :
+              `<div style="overflow-x:auto;">
+                <table style="font-size:0.85rem;min-width:100%;">
+                  <thead><tr><th>Item</th><th>Batch</th><th>Status</th></tr></thead>
+                  <tbody>
+                    ${recent.map(m => `<tr>
+                      <td>${m.itemType}</td>
+                      <td>${m.batchNo}</td>
+                      <td>${badge(m.status)}</td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>`}
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h3>Expiry Alert Board</h3>
+          <div style="overflow-x:auto;">
+            <table style="font-size:0.85rem;min-width:600px;">
+              <thead>
+                <tr><th>Item</th><th>Batch No</th><th>Expiry</th><th>Days Left</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                ${materials.map(m => {
+                  const days = Math.ceil((new Date(m.expDate) - now) / (1000*60*60*24));
+                  if (days > 30) return '';
+                  const cls = days < 0 ? 'expired' : days <= 7 ? 'expired' : 'warning';
+                  const text = days < 0 ? `Expired ${Math.abs(days)}d ago` : `${days} days`;
+                  return `<tr>
+                    <td>${m.itemType}</td>
+                    <td>${m.batchNo}</td>
+                    <td>${m.expDate}</td>
+                    <td class="${cls}">${text}</td>
+                    <td>${days < 0 ? 'DISPOSE' : days <= 7 ? 'USE NOW' : 'PLAN'}</td>
+                  </tr>`;
+                }).filter(Boolean).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No expiry alerts.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMaterials() {
+      let filtered = materials.filter(m => {
+        const matchType = !filterType || m.itemType === filterType;
+        const matchStatus = !filterStatus || m.status === filterStatus;
+        const q = searchQuery.toLowerCase();
+        const matchSearch = !q || m.batchNo.toLowerCase().includes(q) || (m.supplier||'').toLowerCase().includes(q) || m.itemType.toLowerCase().includes(q);
+        return matchType && matchStatus && matchSearch;
+      });
+
+      filtered.sort((a,b) => {
+        let av = a[sortCol], bv = b[sortCol];
+        if (sortCol === 'expDate' || sortCol === 'mfgDate' || sortCol === 'delDate') {
+          av = new Date(av); bv = new Date(bv);
+        }
+        if (av < bv) return sortAsc ? -1 : 1;
+        if (av > bv) return sortAsc ? 1 : -1;
+        return 0;
+      });
+
+      const now = new Date();
+
+      // Mobile card view
+      const mobileCards = filtered.map(m => {
+        const exp = new Date(m.expDate);
+        const daysLeft = Math.ceil((exp - now)/(1000*60*60*24));
+        let expBadge = '';
+        if (daysLeft < 0) expBadge = '<span class="badge badge-expired" style="margin-left:6px;">EXPIRED</span>';
+        else if (daysLeft <= 30) expBadge = '<span class="badge badge-expiring" style="margin-left:6px;">≤30d</span>';
+        
+        return `
+          <div class="m-card">
+            <div class="m-card-header">
+              <div>
+                <div class="m-card-title">${m.itemType} ${expBadge}</div>
+                <div class="m-card-batch">${m.batchNo}</div>
+              </div>
+              ${badge(m.status)}
+            </div>
+            <div class="m-card-body">
+              <div class="m-card-field">
+                <label>Mfg Date</label>
+                <span>${m.mfgDate}</span>
+              </div>
+              <div class="m-card-field">
+                <label>Expiry</label>
+                <span>${m.expDate}</span>
+              </div>
+              <div class="m-card-field">
+                <label>Delivered</label>
+                <span>${m.delDate}</span>
+              </div>
+              <div class="m-card-field">
+                <label>Quantity</label>
+                <span>${m.qty} ${m.unit}</span>
+              </div>
+              <div class="m-card-field" style="grid-column:1/-1;">
+                <label>Supplier</label>
+                <span>${m.supplier || '-'}</span>
+              </div>
+              ${m.notes ? `<div class="m-card-field" style="grid-column:1/-1;">
+                <label>Notes</label>
+                <span style="font-size:0.8rem;color:var(--text-muted);">${m.notes}</span>
+              </div>` : ''}
+            </div>
+            <div class="m-card-footer">
+              <button class="btn btn-edit" onclick='editMaterial("${m.id}")'>Edit</button>
+              <button class="btn btn-del" onclick='deleteMaterial("${m.id}")'>Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <h2 style="margin-bottom:16px;font-size:1.3rem;">Material Records</h2>
+        
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openModal()">➕ Add</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('scannerModal').classList.add('active')">📷 Scan</button>
+          <input type="text" placeholder="Search..." 
+            value="${searchQuery}" oninput="searchQuery=this.value;render();" style="flex:1;min-width:140px;">
+          <select onchange="filterType=this.value;render();" style="min-width:110px;">
+            <option value="">All Types</option>
+            ${ITEM_TYPES.map(t => `<option value="${t}" ${filterType===t?'selected':''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="toolbar" style="margin-top:-6px;">
+          <select onchange="filterStatus=this.value;render();" style="min-width:120px;">
+            <option value="">All Status</option>
+            <option value="Pending" ${filterStatus==='Pending'?'selected':''}>Pending</option>
+            <option value="Accepted" ${filterStatus==='Accepted'?'selected':''}>Accepted</option>
+            <option value="Rejected" ${filterStatus==='Rejected'?'selected':''}>Rejected</option>
+            <option value="Quarantine" ${filterStatus==='Quarantine'?'selected':''}>Quarantine</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📥 CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print</button>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortBy('itemType')">Type ${sortCol==='itemType'?(sortAsc?'▲':'▼'):''}</th>
+                <th onclick="sortBy('batchNo')">B.No ${sortCol==='batchNo'?(sortAsc?'▲':'▼'):''}</th>
+                <th onclick="sortBy('mfgDate')">Mfg ${sortCol==='mfgDate'?(sortAsc?'▲':'▼'):''}</th>
+                <th onclick="sortBy('expDate')">Expiry ${sortCol==='expDate'?(sortAsc?'▲':'▼'):''}</th>
+                <th onclick="sortBy('delDate')">Del. ${sortCol==='delDate'?(sortAsc?'▲':'▼'):''}</th>
+                <th onclick="sortBy('qty')">Qty ${sortCol==='qty'?(sortAsc?'▲':'▼'):''}</th>
+                <th>Supplier</th>
+                <th onclick="sortBy('status')">Status ${sortCol==='status'?(sortAsc?'▲':'▼'):''}</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.length === 0 ? `<tr><td colspan="9"><div class="empty"><h3>No materials found</h3><p>Add a record or adjust filters.</p></div></td></tr>` :
+                filtered.map(m => {
+                  const exp = new Date(m.expDate);
+                  const daysLeft = Math.ceil((exp - now)/(1000*60*60*24));
+                  let expBadge = '';
+                  if (daysLeft < 0) expBadge = ' <span class="badge badge-expired">EXP</span>';
+                  else if (daysLeft <= 30) expBadge = ' <span class="badge badge-expiring">≤30d</span>';
+                  return `<tr>
+                    <td><strong>${m.itemType}</strong></td>
+                    <td>${m.batchNo}</td>
+                    <td>${m.mfgDate}</td>
+                    <td>${m.expDate}${expBadge}</td>
+                    <td>${m.delDate}</td>
+                    <td>${m.qty} ${m.unit}</td>
+                    <td>${m.supplier || '-'}</td>
+                    <td>${badge(m.status)}</td>
+                    <td>
+                      <div class="actions">
+                        <button class="btn-edit" onclick='editMaterial("${m.id}")'>Edit</button>
+                        <button class="btn-del" onclick='deleteMaterial("${m.id}")'>Del</button>
+                      </div>
+                    </td>
+                  </tr>`;
+                }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="mobile-cards">
+          ${filtered.length === 0 ? `<div class="empty"><h3>No materials found</h3><p>Add a record or adjust filters.</p></div>` : mobileCards}
+        </div>
+
+        <p style="margin-top:12px;font-size:0.8rem;color:var(--text-muted);">
+          Showing ${filtered.length} of ${materials.length}
+        </p>
+      `;
+    }
+
+    function badge(status) {
+      const map = {
+        'Pending': 'badge-pending',
+        'Accepted': 'badge-accepted',
+        'Rejected': 'badge-rejected',
+        'Quarantine': 'badge-quarantine'
+      };
+      return `<span class="badge ${map[status]||'badge-pending'}">${status}</span>`;
+    }
+
+    function sortBy(col) {
+      if (sortCol === col) sortAsc = !sortAsc;
+      else { sortCol = col; sortAsc = true; }
+      render();
+    }
+
+    // ==================== CRUD ====================
+    function openModal(id) {
+      document.getElementById('modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+      document.getElementById('materialForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('modalTitle').textContent = 'Add Material';
+      document.getElementById('delDate').valueAsDate = new Date();
+      
+      if (id) editMaterial(id);
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function saveMaterial(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const payload = {
+        id: id || genId(),
+        itemType: document.getElementById('itemType').value,
+        batchNo: document.getElementById('batchNo').value.trim(),
+        mfgDate: document.getElementById('mfgDate').value,
+        expDate: document.getElementById('expDate').value,
+        delDate: document.getElementById('delDate').value,
+        qty: parseFloat(document.getElementById('qty').value),
+        unit: document.getElementById('unit').value,
+        supplier: document.getElementById('supplier').value.trim(),
+        status: document.getElementById('status').value,
+        notes: document.getElementById('notes').value.trim(),
+        updatedAt: Date.now()
+      };
+
+      if (!id) payload.createdAt = Date.now();
+
+      if (new Date(payload.expDate) < new Date(payload.mfgDate)) {
+        showToast('Expiry date cannot be before manufacturing date!', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = materials.findIndex(m => m.id === id);
+        if (idx >= 0) materials[idx] = payload;
+      } else {
+        materials.push(payload);
+      }
+
+      saveData();
+      closeModal();
+      render();
+      showToast(id ? 'Material updated.' : 'Material added.', 'success');
+    }
+
+    function editMaterial(id) {
+      const m = materials.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('editId').value = m.id;
+      document.getElementById('itemType').value = m.itemType;
+      document.getElementById('batchNo').value = m.batchNo;
+      document.getElementById('mfgDate').value = m.mfgDate;
+      document.getElementById('expDate').value = m.expDate;
+      document.getElementById('delDate').value = m.delDate;
+      document.getElementById('qty').value = m.qty;
+      document.getElementById('unit').value = m.unit;
+      document.getElementById('supplier').value = m.supplier;
+      document.getElementById('status').value = m.status;
+      document.getElementById('notes').value = m.notes;
+      document.getElementById('modalTitle').textContent = 'Edit Material';
+      document.getElementById('modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function deleteMaterial(id) {
+      if (!confirm('Delete this record?')) return;
+      materials = materials.filter(m => m.id !== id);
+      saveData();
+      render();
+      showToast('Deleted.', 'success');
+    }
+
+    // ==================== SCANNER ====================
+    async function startCamera() {
+      const box = document.getElementById('scannerBox');
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.createElement('video');
+        video.srcObject = videoStream;
+        video.autoplay = true;
+        video.playsInline = true;
+        box.innerHTML = '';
+        box.appendChild(video);
+        
+        if ('BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['code_128','code_39','ean_13','ean_8','qr_code'] });
+          const scan = setInterval(async () => {
+            try {
+              const codes = await detector.detect(video);
+              if (codes.length > 0) {
+                clearInterval(scan);
+                const code = codes[0].rawValue;
+                document.getElementById('manualBarcode').value = code;
+                showToast(`Detected: ${code}`, 'success');
+                stopCamera();
+              }
+            } catch(e) {}
+          }, 500);
+          video.dataset.scanInterval = scan;
+        } else {
+          showToast('BarcodeDetector not supported. Use manual entry.', 'error');
+        }
+      } catch(err) {
+        showToast('Camera access denied.', 'error');
+      }
+    }
+
+    function stopCamera() {
+      if (videoStream) {
+        videoStream.getTracks().forEach(t => t.stop());
+        videoStream = null;
+      }
+    }
+
+    function closeScanner() {
+      stopCamera();
+      document.getElementById('scannerBox').innerHTML = `
+        <div class="scanner-placeholder">
+          <p style="margin-bottom:12px;">Camera access required</p>
+          <button class="btn btn-primary" onclick="startCamera()">Start Camera</button>
+        </div>`;
+      document.getElementById('scannerModal').classList.remove('active');
+    }
+
+    function useManualBarcode() {
+      const code = document.getElementById('manualBarcode').value.trim();
+      if (!code) return;
+      searchQuery = code;
+      setView('materials');
+      closeScanner();
+      showToast(`Searching: ${code}`, 'success');
+    }
+
+    // ==================== EXPORT ====================
+    function exportCSV() {
+      if (materials.length === 0) { showToast('No data to export.', 'error'); return; }
+      const headers = ['Item Type','Batch No','Mfg Date','Expiry Date','Delivery Date','Qty','Unit','Supplier','Status','Notes'];
+      const rows = materials.map(m => [
+        m.itemType, m.batchNo, m.mfgDate, m.expDate, m.delDate,
+        m.qty, m.unit, m.supplier, m.status, `"${(m.notes||'').replace(/"/g,'""')}"`
+      ]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `zamzam_materials_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported.', 'success');
+    }
+
+    // ==================== UI HELPERS ====================
+    function showToast(msg, type='success') {
+      const container = document.getElementById('toasts');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('overlay');
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('active');
+    }
+
+    // Close modal on overlay click
+    document.getElementById('modal').addEventListener('click', e => {
+      if (e.target === document.getElementById('modal')) closeModal();
+    });
+    document.getElementById('scannerModal').addEventListener('click', e => {
+      if (e.target === document.getElementById('scannerModal')) closeScanner();
+    });
+
+    // ==================== BOOT ====================
+    init();
+  </script>
+</body>
+</html>
